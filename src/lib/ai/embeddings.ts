@@ -1,9 +1,15 @@
 import OpenAI from 'openai';
 
-const openai = new OpenAI();
+let client: OpenAI | undefined;
+
+// Created on first use: the constructor throws when OPENAI_API_KEY is missing.
+function getClient(): OpenAI {
+  client ??= new OpenAI();
+  return client;
+}
 
 export async function generateEmbedding(text: string): Promise<number[]> {
-  const response = await openai.embeddings.create({
+  const response = await getClient().embeddings.create({
     model: 'text-embedding-3-small',
     input: text,
   });

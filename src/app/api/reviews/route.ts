@@ -1,48 +1,46 @@
 import { NextResponse } from 'next/server';
 
+import { z } from 'zod';
+
+import { auth } from '@/auth';
 import { prisma } from '@/lib/db';
 import { reviewSchema } from '@/lib/content-types';
+import { createReview } from '@/lib/dal/reviews';
+import { isAllowed, tooManyRequests } from '@/lib/rate-limit';
+
+const bodySchema = reviewSchema.extend({ productId: z.number().int().positive() });
 
 export async function POST(request: Request): Promise<Response> {
+  if (!(await isAllowed(request, 'reviews', { perClient: 5, total: 100, windowMs: 60_000 }))) {
+    return tooManyRequests('Too many reviews. Please wait a minute.', 60);
+  }
+
+  const parsed = bodySchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) {
+    return NextResponse.json({ error: 'Validation failed', details: parsed.error.issues }, { status: 400 });
+  }
+
   try {
-    const body = await request.json();
-
-    const { rating, comment } = reviewSchema.parse(body);
-    const { productId, productSlug, userName } = body;
-
-    if (!productId || !productSlug) {
-      return NextResponse.json(
-        { error: 'productId and productSlug are required' },
-        { status: 400 }
-      );
+    const { productId, rating, comment } = parsed.data;
+    const product = await prisma.product.findUnique({ where: { id: productId }, select: { slug: true } });
+    if (!product) {
+      return NextResponse.json({ error: 'Product not found' }, { status: 404 });
     }
 
-    const review = await prisma.review.create({
-      data: {
-        productId: Number(productId),
-        productSlug,
-        userName: userName || 'Anonymous',
-        rating,
-        date: new Date().toISOString().split('T')[0],
-        comment,
-        verified: false,
-      },
+    // The name comes from the account, never from the request, so nobody can post as someone else.
+    const user = (await auth())?.user;
+    const review = await createReview({
+      productId,
+      productSlug: product.slug,
+      userName: user?.name || 'Guest',
+      userId: user?.id,
+      rating,
+      comment,
     });
-
     return NextResponse.json(review, { status: 201 });
   } catch (error) {
-    if (error instanceof Error && error.name === 'ZodError') {
-      return NextResponse.json(
-        { error: 'Validation failed', details: error },
-        { status: 400 }
-      );
-    }
-
     // eslint-disable-next-line no-console
     console.error('Error creating review:', error);
-    return NextResponse.json(
-      { error: 'Failed to create review' },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: 'Failed to create review' }, { status: 500 });
   }
 }

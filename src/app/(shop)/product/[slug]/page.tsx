@@ -36,13 +36,17 @@ export async function generateMetadata(
   const src = product?.images;
   const images = await resolveOpenGraphImage(src);
 
+  const title = product?.metaTitle || product?.title;
+  const description = product?.metaDescription || product?.description;
+
   return {
     metadataBase: new URL(process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000'),
-    title: product?.title,
-    description: product?.description,
+    title,
+    description,
+    keywords: product?.keywords,
     openGraph: {
-      title: product?.title,
-      description: product?.description,
+      title,
+      description,
       images,
     },
   };
@@ -129,7 +133,7 @@ export default async function ProductPage({
               <AddToWishlistButton productId={product.id} />
             </div>
 
-            {product.stock && (
+            {product.stock > 0 && (
               <p className='text-sm text-green-600 dark:text-green-400'>
                 In Stock
               </p>
@@ -145,7 +149,7 @@ export default async function ProductPage({
                   </li>
                 ))}
                 <li className='capitalize'>brand: {product?.brand}</li>
-                <li className={`capitalize ${!product?.features ? 'hidden' : ''}`}>features: {product?.features}</li>
+                <li className={`capitalize ${!product?.features ? 'hidden' : ''}`}>features: {product?.features?.join(', ')}</li>
                 <li className='capitalize'>return policy: {product?.returnPolicy}</li>
               </ul>
             </Card>

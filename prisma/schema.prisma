@@ -5,7 +5,6 @@ generator client {
 
 datasource db {
   provider   = "postgresql"
-  url        = env("DATABASE_URL")
   extensions = [vector]
 }
 
@@ -51,6 +50,7 @@ model Product {
   reviews         Review[]
   articleProducts  ArticleProduct[]
   wishlistItems   WishlistItem[]
+  orderItems      OrderItem[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -101,6 +101,7 @@ model Article {
 
   articleProducts  ArticleProduct[]
   readingListItems ReadingListItem[]
+  likes            ArticleLike[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -147,6 +148,8 @@ model User {
   reviews       Review[]
   wishlistItems WishlistItem[]
   readingListItems ReadingListItem[]
+  orders        Order[]
+  articleLikes  ArticleLike[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -212,4 +215,56 @@ model ReadingListItem {
   createdAt DateTime @default(now())
 
   @@unique([userId, articleId])
+}
+
+model Order {
+  id         String @id @default(cuid())
+  userId     String
+  totalCents Int
+  // Id from the payment provider. Starts with "test_" while payments are simulated.
+  paymentId  String @unique
+
+  user  User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items OrderItem[]
+
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model OrderItem {
+  id             String @id @default(cuid())
+  orderId        String
+  productId      Int?
+  // Copied at purchase time, so old orders do not change when a product does.
+  title          String
+  unitPriceCents Int
+  quantity       Int
+
+  order   Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+}
+
+model ArticleLike {
+  userId    String
+  articleId String
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  article Article @relation(fields: [articleId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@id([userId, articleId])
+  @@index([articleId])
+}
+
+// Request counters. Kept in the database so every server shares them.
+model RateLimit {
+  key     String   @id
+  count   Int
+  resetAt DateTime
+
+  @@index([resetAt])
 }

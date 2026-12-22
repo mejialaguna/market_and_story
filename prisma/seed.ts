@@ -1,18 +1,17 @@
 /* eslint-disable no-console */
 /* eslint-disable @typescript-eslint/explicit-function-return-type */
-import { PrismaClient } from '@prisma/client';
+import './env';
 
+import { prisma } from '../src/lib/db';
 import { seedData } from '../src/seed/seed';
 import { ARTICLES } from '../src/seed/articles.data';
 import { LIVE_CONTENT } from '../src/seed/live.data.content';
-
-const prisma = new PrismaClient();
 
 async function main() {
   console.log('Seeding database...');
 
   // Clear existing data
-  await prisma.$executeRawUnsafe('TRUNCATE TABLE "WishlistItem", "ReadingListItem", "ArticleProduct", "Review", "LiveContent", "Article", "Product" CASCADE');
+  await prisma.$executeRawUnsafe('TRUNCATE TABLE "OrderItem", "Order", "WishlistItem", "ReadingListItem", "ArticleProduct", "Review", "LiveContent", "Article", "Product" CASCADE');
 
   // Sort products by ID to avoid autoincrement conflicts
   const sortedProducts = [...seedData].sort((a, b) => a.id - b.id);

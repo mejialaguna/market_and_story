@@ -4,6 +4,7 @@ import { useState, useEffect, type FC, type JSX } from 'react';
 
 import { Bookmark } from 'lucide-react';
 
+import { useVisitor } from '@/components/providers/visitor-provider';
 import { Button } from '@/components/ui/button';
 
 interface AddToReadingListButtonProps {
@@ -11,6 +12,7 @@ interface AddToReadingListButtonProps {
 }
 
 export const AddToReadingListButton: FC<AddToReadingListButtonProps> = ({ articleId }): JSX.Element => {
+  const { whenReady } = useVisitor();
   const [isSaved, setIsSaved] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -30,7 +32,9 @@ export const AddToReadingListButton: FC<AddToReadingListButtonProps> = ({ articl
   }, [articleId]);
 
   const handleToggle = async (): Promise<void> => {
+    if (isLoading) {return;}
     setIsLoading(true);
+    await whenReady();
     try {
       if (isSaved) {
         await fetch('/api/reading-list', {
@@ -62,11 +66,12 @@ export const AddToReadingListButton: FC<AddToReadingListButtonProps> = ({ articl
     <Button
       variant='ghost'
       size='icon'
+      className='group'
       onClick={handleToggle}
-      disabled={isLoading}
+      aria-disabled={isLoading}
       aria-label={isSaved ? 'Remove from reading list' : 'Save to reading list'}
     >
-      <Bookmark className={`h-5 w-5 ${isSaved ? 'fill-accent text-accent' : ''}`} />
+      <Bookmark className={`h-5 w-5 ${isSaved ? 'fill-accent text-accent group-hover:fill-current group-hover:text-accent-foreground' : ''}`} />
     </Button>
   );
 };

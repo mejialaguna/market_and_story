@@ -4,19 +4,41 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
-import { Clock, Share2, MessageCircle, Heart } from 'lucide-react';
+import { Clock } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { getArticleById, getRelatedProducts } from '@/lib/dal/articles';
+import { getLikeState } from '@/lib/dal/likes';
+import { getVisitorId } from '@/lib/visitor';
 import { ArticleContentRenderer } from '@/components/article-content-renderer';
 import { ArticleSummary } from '@/components/article-summary';
 import { AddToReadingListButton } from '@/components/add-to-reading-list-button';
+import { LikeButton } from '@/components/like-button';
+import { ShareButton } from '@/components/share-button';
 import ProductImage from '@/components/product-image';
+
+import type { Metadata } from 'next';
 
 export interface PageProps {
   params: {
     id: string;
+  };
+}
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { id } = await params;
+  const article = await getArticleById(id);
+  if (!article) {return {};}
+
+  const title = article.metaTitle || article.title;
+  const description = article.metaDescription || article.excerpt;
+
+  return {
+    title,
+    description,
+    keywords: article.keywords,
+    openGraph: { title, description, images: [article.heroImage] },
   };
 }
 
@@ -28,7 +50,10 @@ export default async function ArticleDetailPage({ params }: PageProps):Promise<J
     notFound();
   }
 
-  const relatedProducts = await getRelatedProducts(id);
+  const [relatedProducts, likes] = await Promise.all([
+    getRelatedProducts(id),
+    getVisitorId().then((visitorId) => getLikeState(visitorId, id)),
+  ]);
 
   return (
     <div className='flex min-h-screen flex-col'>
@@ -73,9 +98,7 @@ export default async function ArticleDetailPage({ params }: PageProps):Promise<J
 
                 <div className='flex items-center gap-2'>
                   <AddToReadingListButton articleId={id} />
-                  <Button variant='ghost' size='icon'>
-                    <Share2 className='h-5 w-5' />
-                  </Button>
+                  <ShareButton title={article.title} />
                 </div>
               </div>
             </div>
@@ -158,20 +181,8 @@ export default async function ArticleDetailPage({ params }: PageProps):Promise<J
 
             {/* Engagement Actions */}
             <div className='mt-12 flex items-center justify-between py-6 border-y border-border'>
-              <div className='flex items-center gap-6'>
-                <Button variant='ghost' size='sm' className='gap-2'>
-                  <Heart className='h-5 w-5' />
-                  <span>245</span>
-                </Button>
-                <Button variant='ghost' size='sm' className='gap-2'>
-                  <MessageCircle className='h-5 w-5' />
-                  <span>12</span>
-                </Button>
-              </div>
-              <Button variant='ghost' size='sm' className='gap-2'>
-                <Share2 className='h-5 w-5' />
-                Share
-              </Button>
+              <LikeButton articleId={id} initialState={likes} />
+              <ShareButton title={article.title} showLabel />
             </div>
           </div>
         </article>

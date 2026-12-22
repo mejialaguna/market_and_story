@@ -1,12 +1,11 @@
 import type { FC, JSX } from 'react';
 
-import { Heart } from 'lucide-react';
-
 import type { Product } from '@/lib/content-types';
 
 import { Badge } from './ui/badge';
 import { Card } from './ui/card';
 import ProductImage from './product-image';
+import { WishlistHeart } from './wishlist-heart';
 
 interface ProductCardProps {
   product: Product;
@@ -36,9 +35,7 @@ export const ProductCard: FC<ProductCardProps> = ({
           </Badge>
         )}
         {showExtendedInfo && (
-          <button className='absolute top-3 right-3 w-9 h-9 rounded-full bg-white/90 hover:bg-white flex items-center justify-center transition-all opacity-0 group-hover:opacity-100'>
-            <Heart className='h-4 w-4' />
-          </button>
+          <WishlistHeart productId={product.id} title={product.title} />
         )}
       </div>
       <div className='p-4 space-y-2'>

@@ -1,68 +1,55 @@
 import { NextResponse } from 'next/server';
 
-import { prisma } from '@/lib/db';
+import { z } from 'zod';
 
-const DEMO_USER_ID = 'demo-user';
+import { addToReadingList, getReadingList, removeFromReadingList } from '@/lib/dal/saved-items';
+import { isAllowed, tooManyRequests } from '@/lib/rate-limit';
+import { getVisitorId, getOrCreateVisitorId } from '@/lib/visitor';
 
-async function ensureDemoUser(): Promise<void> {
-  await prisma.user.upsert({
-    where: { id: DEMO_USER_ID },
-    update: {},
-    create: { id: DEMO_USER_ID, name: 'Guest', email: 'demo@marketandstory.com' },
-  });
+const bodySchema = z.object({ articleId: z.string().min(1).max(100) });
+
+async function parseBody(request: Request): Promise<z.infer<typeof bodySchema> | null> {
+  const parsed = bodySchema.safeParse(await request.json().catch(() => null));
+  return parsed.success ? parsed.data : null;
 }
 
 export async function GET(): Promise<Response> {
-  const items = await prisma.readingListItem.findMany({
-    include: {
-      article: {
-        select: {
-          id: true,
-          title: true,
-          excerpt: true,
-          category: true,
-          heroImage: true,
-          author: true,
-          readTime: true,
-          publishedAt: true,
-        },
-      },
-    },
-    orderBy: { createdAt: 'desc' },
+  return NextResponse.json(await getReadingList(await getVisitorId()), {
+    headers: [['Cache-Control', 'private, no-store']],
   });
-
-  return NextResponse.json(items);
 }
 
 export async function POST(request: Request): Promise<Response> {
-  const { articleId } = await request.json();
-
-  await ensureDemoUser();
-
-  const existing = await prisma.readingListItem.findFirst({
-    where: { articleId },
-  });
-
-  if (existing) {
-    return NextResponse.json({ error: 'Already in reading list' }, { status: 409 });
+  if (!(await isAllowed(request, 'reading-list', { perClient: 60, total: 3000, windowMs: 60_000 }))) {
+    return tooManyRequests('Too many changes. Please wait a minute.', 60);
   }
 
-  const item = await prisma.readingListItem.create({
-    data: {
-      userId: DEMO_USER_ID,
-      articleId,
-    },
-  });
+  const body = await parseBody(request);
+  if (!body) {
+    return NextResponse.json({ error: 'articleId is required' }, { status: 400 });
+  }
 
-  return NextResponse.json(item, { status: 201 });
+  const result = await addToReadingList(await getOrCreateVisitorId(), body.articleId);
+
+  if (result === 'exists') {
+    return NextResponse.json({ error: 'Already in reading list' }, { status: 409 });
+  }
+  if (result === 'not_found') {
+    return NextResponse.json({ error: 'Article not found' }, { status: 404 });
+  }
+  return NextResponse.json({ success: true }, { status: 201 });
 }
 
 export async function DELETE(request: Request): Promise<Response> {
-  const { articleId } = await request.json();
+  const body = await parseBody(request);
+  if (!body) {
+    return NextResponse.json({ error: 'articleId is required' }, { status: 400 });
+  }
 
-  await prisma.readingListItem.deleteMany({
-    where: { articleId },
-  });
+  const visitorId = await getVisitorId();
+  if (visitorId) {
+    await removeFromReadingList(visitorId, body.articleId);
+  }
 
   return NextResponse.json({ success: true });
 }

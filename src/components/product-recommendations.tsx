@@ -9,7 +9,7 @@ import { getRecommendations } from '@/lib/dal/products';
 
 import { Card } from './ui/card';
 import ProductImage from './product-image';
-import { LikesComponent } from './likes-component';
+import { WishlistHeart } from './wishlist-heart';
 
 interface ProductRecommendationsProps {
   category: ProductCategory;
@@ -67,7 +67,7 @@ export const ProductRecommendations: FC<ProductRecommendationsProps> = async ({
                       product={product}
                       className='w-full h-full object-cover group-hover:scale-105 transition-transform duration-300'
                     />
-                    <LikesComponent />
+                    <WishlistHeart productId={product.id} title={product.title} />
                   </div>
                 </Link>
 

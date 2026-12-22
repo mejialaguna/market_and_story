@@ -7,12 +7,18 @@ import Image from 'next/image';
 
 import { Minus, Plus, Trash2, ShoppingBag } from 'lucide-react';
 
+import { CartLoading } from '@/components/cart-loading';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { MAX_QUANTITY } from '@/lib/cart-limits';
 import { useCart } from '@/components/providers/cart-provider';
 
 export default function CartPage(): JSX.Element {
-  const { items, removeFromCart, updateQuantity, getCartTotal, clearCart } = useCart();
+  const { items, removeFromCart, updateQuantity, getCartTotal, clearCart, isLoaded } = useCart();
+
+  if (!isLoaded) {
+    return <CartLoading />;
+  }
 
   if (items.length === 0) {
     return (
@@ -79,6 +85,7 @@ export default function CartPage(): JSX.Element {
                         size='icon'
                         className='h-8 w-8'
                         onClick={() => updateQuantity(item.productId, item.quantity + 1)}
+                        disabled={item.quantity >= MAX_QUANTITY}
                       >
                         <Plus className='h-3 w-3' />
                       </Button>
@@ -127,8 +134,8 @@ export default function CartPage(): JSX.Element {
                 </div>
               </div>
 
-              <Button className='w-full' size='lg'>
-                Checkout
+              <Button className='w-full' size='lg' asChild>
+                <Link href='/checkout'>Checkout</Link>
               </Button>
 
               <Button variant='outline' className='w-full' asChild>

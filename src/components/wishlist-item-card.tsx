@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 
 import { Heart, Star } from 'lucide-react';
 
+import { useVisitor } from '@/components/providers/visitor-provider';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 
@@ -23,16 +24,12 @@ interface WishlistProduct {
 
 export const WishlistItemCard: FC<{ product: WishlistProduct }> = ({ product }): JSX.Element => {
   const router = useRouter();
+  const { setInWishlist } = useVisitor();
   const [isRemoving, setIsRemoving] = useState(false);
 
   const handleRemove = async (): Promise<void> => {
     setIsRemoving(true);
-    await fetch('/api/wishlist', {
-      method: 'DELETE',
-      // eslint-disable-next-line @typescript-eslint/naming-convention
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ productId: product.id }),
-    });
+    await setInWishlist(product.id, false);
     router.refresh();
   };
 
