@@ -1,6 +1,28 @@
 # Market & Story
 
+**Live demo:** https://market-and-story.vercel.app
+
+> This is a demo project. Nothing is really for sale, and no payments are taken.
+
+![Home page](docs/images/home.png)
+
 A curated retail and editorial platform — where shopping meets storytelling. Market & Story is a hybrid e-commerce storefront and content publication built with Next.js 16, powered by AI through a full RAG (Retrieval-Augmented Generation) pipeline for semantic search, product recommendations, and an intelligent chat assistant.
+
+## Try It
+
+1. Open the chat (bottom right) and ask: *Compare two headphones for me*.
+2. Search for an idea, not a product name: *something for my desk*.
+3. Save a few products as a guest, then make an account. Your saved items come with you.
+4. Go through the demo checkout and find the order on your account page.
+
+![The chat comparing two headphones](docs/images/chat.png)
+
+## How It Works
+
+- **Search by meaning.** Each product and story is stored with an embedding. A search is turned into an embedding too, and `pgvector` finds the closest matches. Weak matches are dropped, and plain text search is the fallback.
+- **A chat that can act.** The model picks from a set of typed tools (search, compare, add to bag, save to wishlist). The tools run on the server, and their results show as cards.
+- **Safe by default.** Chat text is rendered without raw HTML and links only to this site. Prices are checked on the server. Requests are limited, and other sites cannot post to the API.
+- **Guests first.** A visitor can save items before signing up. A private cookie holds their guest id, and signing in moves everything into the account.
 
 ## Features
 
@@ -67,7 +89,7 @@ Market & Story uses **Retrieval-Augmented Generation (RAG)** with OpenAI embeddi
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/your-username/market_and_story.git
+git clone https://github.com/mejialaguna/market_and_story.git
 cd market_and_story
 ```
 
@@ -148,8 +170,8 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 | `npm test` | Run unit tests. Set `TEST_DATABASE_URL` to a seeded throwaway database to run the database tests too |
 | `npm run lint:fix` | Auto-fix ESLint issues |
 | `npm run db:migrate` | Run Prisma migrations |
-| `npm run db:seed` | Seed the database |
-| `npm run db:reset` | Reset and re-seed the database |
+| `npm run db:seed` | Replace the shop data (and orders) with the seed data |
+| `npm run db:reset` | **Erases the database**, then re-seeds it. Never run it on a live one |
 | `npm run db:studio` | Open Prisma Studio (database GUI) |
 | `npm run seed:embeddings` | Generate OpenAI embeddings for all products and articles |
 | `npm run generate:seo` | Generate AI-powered SEO metadata and article summaries |
@@ -159,37 +181,22 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 ```
 src/
 ├── app/
-│   ├── (shop)/              # Route group: home, products, articles, about, etc.
-│   │   ├── product/[slug]/  # Product detail pages
-│   │   ├── articles/[id]/   # Article detail pages
-│   │   ├── cart/            # Shopping cart
-│   │   ├── wishlist/        # Saved products
-│   │   ├── reading-list/    # Saved articles
-│   │   ├── search/          # Semantic search
-│   │   └── product-reels/   # Video feed
-│   ├── api/
-│   │   ├── chat/            # AI chat assistant (streaming, tool use)
-│   │   ├── search/          # Semantic search endpoint
-│   │   ├── articles/[id]/summary/  # AI article summaries
-│   │   ├── wishlist/        # Wishlist CRUD
-│   │   ├── reading-list/    # Reading list CRUD
-│   │   └── reviews/         # Review creation
-│   ├── layout.tsx
-│   └── globals.css
-├── components/
-│   ├── ui/                  # Shadcn/ui base components
-│   ├── chat-assistant.tsx   # AI chat with product/article card rendering
-│   ├── providers/           # Cart context provider
-│   └── ...                  # Product, article, review components
+│   ├── (shop)/        # Pages with the shop header, footer and chat
+│   ├── api/           # Chat, search, accounts, checkout, reviews and saved items
+│   └── product-reels/ # Full-screen video feed
+├── components/        # UI components (ui/ holds the Shadcn/ui base)
 ├── lib/
-│   ├── ai/                  # Embeddings, matching, SEO generation
-│   ├── dal/                 # Data access layer (products, articles queries)
-│   └── db.ts                # Prisma client singleton
-├── seed/                    # Seed data (products, articles, live content)
-└── helpers/
-prisma/
-├── schema.prisma            # Database schema with pgvector
-├── seed.ts                  # Database seeding script
-├── seed-embeddings.ts       # Embedding generation script
-└── generate-seo.ts          # AI SEO generation script
+│   ├── ai/            # Embeddings, search, matching and SEO text
+│   ├── dal/           # Database queries
+│   └── __tests__/     # Unit and database tests
+├── seed/              # Seed data
+├── auth.ts            # Sign-in setup
+└── proxy.ts           # Blocks API writes from other sites
+prisma/                # Schema, migrations and data scripts
 ```
+
+## Next Steps
+
+- Password reset and email verification
+- Real payments (the simulated one is in `src/lib/payments.ts`)
+- Automated checks on each pull request

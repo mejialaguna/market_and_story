@@ -109,7 +109,7 @@ export const SiteFooter:FC = (): JSX.Element => {
 
         <div className='mt-12 pt-8 border-t border-border flex flex-col sm:flex-row justify-between items-center gap-4'>
           <p className='text-sm text-muted-foreground'>
-            © 2025 market&story. All rights reserved.
+            © {new Date().getFullYear()} market&story. All rights reserved.
           </p>
         </div>
       </div>

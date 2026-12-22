@@ -8,13 +8,13 @@ import './globals.css';
 
 const playfair = Playfair_Display({
   subsets: ['latin'],
-  variable: '--font-serif',
+  variable: '--font-playfair',
   display: 'swap',
 });
 
 const inter = Inter({
   subsets: ['latin'],
-  variable: '--font-sans',
+  variable: '--font-inter',
   display: 'swap',
 });
 
@@ -33,10 +33,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>): React.ReactElement {
   return (
-    <html lang='en'>
-      <body
-        className={`${inter.variable} ${playfair.variable} antialiased`}
-      >
+    <html lang='en' className={`${inter.variable} ${playfair.variable}`}>
+      <body className='antialiased'>
         <CartProvider>
           <VisitorProvider>{children}</VisitorProvider>
         </CartProvider>
