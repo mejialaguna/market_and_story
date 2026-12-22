@@ -340,6 +340,12 @@ const ComparisonCards: FC<{ products: ComparisonProduct[] }> = ({ products }): J
   );
 };
 
+const SUGGESTIONS = [
+  'Compare two headphones for me',
+  'Find a cozy gift under $50',
+  'What can I read about better sleep?',
+];
+
 const LOADING_MESSAGES = [
   'Thinking...',
   'Searching the catalog...',
@@ -461,6 +467,12 @@ export const ChatAssistant: FC = (): JSX.Element => {
     await sendMessage({ text });
   };
 
+  const handleSuggestion = (text: string): void => {
+    // The suggestions disappear once used, so keep keyboard focus inside the chat.
+    messagesEndRef.current?.focus();
+    void sendMessage({ text });
+  };
+
   return (
     <>
       {/* Chat Toggle Button */}
@@ -498,13 +510,27 @@ export const ChatAssistant: FC = (): JSX.Element => {
           {/* Messages */}
           <div className='flex-1 overflow-y-auto p-4 space-y-4'>
             {messages.length === 0 && (
-              <div className='text-center py-8 space-y-3'>
+              <div className='text-center py-2 space-y-3'>
                 <div className='h-12 w-12 rounded-full bg-accent/10 flex items-center justify-center mx-auto'>
                   <Bot className='h-6 w-6 text-accent' />
                 </div>
                 <p className='text-sm text-muted-foreground'>
                   Hi! I can help you find products, answer questions, and make recommendations. What are you looking for?
                 </p>
+                <div className='flex flex-col items-center gap-2'>
+                  {SUGGESTIONS.map((suggestion) => (
+                    <Button
+                      key={suggestion}
+                      type='button'
+                      variant='outline'
+                      size='sm'
+                      className='rounded-full text-xs'
+                      onClick={() => handleSuggestion(suggestion)}
+                    >
+                      {suggestion}
+                    </Button>
+                  ))}
+                </div>
               </div>
             )}
 
@@ -587,7 +613,7 @@ export const ChatAssistant: FC = (): JSX.Element => {
               </div>
             )}
 
-            <div ref={messagesEndRef} />
+            <div ref={messagesEndRef} tabIndex={-1} className='outline-none' />
           </div>
 
           {/* Input */}

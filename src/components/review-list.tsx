@@ -27,7 +27,7 @@ export const ReviewList:FC<ReviewListProps> = ({ productReviews }): JSX.Element 
               />
             </div>
 
-            <div className='flex-1'>
+            <div className='min-w-0 flex-1 wrap-anywhere'>
               <div className='flex items-center justify-between mb-2'>
                 <div>
                   <p className='font-semibold'>{review.userName}</p>

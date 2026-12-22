@@ -81,7 +81,7 @@ PAGE NAVIGATION: When the user asks where to find something or wants to go to a 
 - About: /about
 Format navigation links as markdown: [Page Name](/path).
 
-PRODUCT COMPARISON: When the user asks to compare products, go directly to the compareProducts tool — do NOT call searchProducts first. If the user is on a product page, include that product's slug in the comparison. If the user says "compare with other headphones" or similar, first use searchProducts to find candidates, pick the most relevant slugs, then call compareProducts with those slugs. Only show the comparison, not the search results separately.`,
+PRODUCT COMPARISON: When the user asks to compare products, go directly to the compareProducts tool — do NOT call searchProducts first. If the user is on a product page, include that product's slug in the comparison. If the user says "compare with other headphones" or similar, first use searchProducts to find candidates, pick the most relevant slugs, then call compareProducts with those slugs. Only show the comparison, not the search results separately. If the user names only a kind of product, such as "compare two headphones", never ask which ones: search for that kind, pick the best matches yourself, and call compareProducts.`,
     messages: modelMessages,
     tools: {
       searchProducts: tool({

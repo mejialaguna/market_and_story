@@ -95,6 +95,11 @@ export const AuthForm: FC<{ mode: 'login' | 'signup' }> = ({ mode }): JSX.Elemen
       <div className='container mx-auto max-w-md px-4 py-16'>
         <Card className='p-6'>
           <h1 className='font-serif text-3xl font-semibold'>{copy.title}</h1>
+          {mode === 'signup' && (
+            <p className='text-sm text-muted-foreground'>
+              This is a demo. Please do not use a password that you use on other sites.
+            </p>
+          )}
           <form method='post' onSubmit={handleSubmit(onSubmit)} className='space-y-4' noValidate>
             {mode === 'signup' && field('name', 'Name', 'text', 'name')}
             {field('email', 'Email', 'email', 'email')}
