@@ -2,17 +2,12 @@ import type { FC, JSX } from 'react';
 
 import Link from 'next/link';
 
-import { Search, Menu, Heart, BookOpen } from 'lucide-react';
+import { Search, Heart, BookOpen } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { AccountLink } from '@/components/account-link';
 import { CartBadge } from '@/components/cart-badge';
-
+import { MobileMenu } from '@/components/mobile-menu';
 
 export const SiteHeader: FC = (): JSX.Element => {
   return (
@@ -21,7 +16,7 @@ export const SiteHeader: FC = (): JSX.Element => {
         <div className='flex h-16 items-center justify-between'>
           <div className='flex items-center gap-8'>
             <Link href='/' className='flex items-center space-x-2'>
-              <span className='font-serif text-[24px] font-semibold tracking-tight'>
+              <span className='font-serif text-[20px] sm:text-[24px] font-semibold tracking-tight'>
                 market&story
               </span>
             </Link>
@@ -45,16 +40,10 @@ export const SiteHeader: FC = (): JSX.Element => {
               >
                 Product Reels
               </Link>
-              <Link
-                href='/locations'
-                className='text-[14px] font-medium text-foreground/80 hover:text-foreground transition-colors'
-              >
-                Locations
-              </Link>
             </nav>
           </div>
 
-          <div className='flex items-center gap-2'>
+          <div className='flex items-center sm:gap-2'>
             <Button
               variant='ghost'
               size='icon'
@@ -74,40 +63,18 @@ export const SiteHeader: FC = (): JSX.Element => {
               </Link>
             </Button>
 
-            <Button variant='ghost' size='icon' asChild>
+            <Button variant='ghost' size='icon' className='hidden sm:inline-flex' asChild>
               <Link href='/reading-list'>
                 <BookOpen className='h-5 w-5' />
                 <span className='sr-only'>Reading List</span>
               </Link>
             </Button>
 
+            <AccountLink />
+
             <CartBadge />
 
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant='ghost' size='icon' className='md:hidden'>
-                  <Menu className='h-5 w-5' />
-                  <span className='sr-only'>Menu</span>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align='end' className='w-56'>
-                <DropdownMenuItem asChild>
-                  <Link href='/products'>Shop</Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link href='/articles'>Stories</Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link href='/product-reels'>Product Reels</Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link href='/locations'>Locations</Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild className='sm:hidden'>
-                  <Link href='/search'>Search</Link>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <MobileMenu />
           </div>
         </div>
 

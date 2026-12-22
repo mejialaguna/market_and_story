@@ -1,6 +1,7 @@
 import { Playfair_Display, Inter } from 'next/font/google';
 
 import { CartProvider } from '@/components/providers/cart-provider';
+import { VisitorProvider } from '@/components/providers/visitor-provider';
 
 import type { Metadata } from 'next';
 import './globals.css';
@@ -36,7 +37,9 @@ export default function RootLayout({
       <body
         className={`${inter.variable} ${playfair.variable} antialiased`}
       >
-        <CartProvider>{children}</CartProvider>
+        <CartProvider>
+          <VisitorProvider>{children}</VisitorProvider>
+        </CartProvider>
       </body>
     </html>
   );

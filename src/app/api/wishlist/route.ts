@@ -1,68 +1,55 @@
 import { NextResponse } from 'next/server';
 
-import { prisma } from '@/lib/db';
+import { z } from 'zod';
 
-const DEMO_USER_ID = 'demo-user';
+import { addToWishlist, getWishlist, removeFromWishlist } from '@/lib/dal/saved-items';
+import { isAllowed, tooManyRequests } from '@/lib/rate-limit';
+import { getVisitorId, getOrCreateVisitorId } from '@/lib/visitor';
 
-async function ensureDemoUser(): Promise<void> {
-  await prisma.user.upsert({
-    where: { id: DEMO_USER_ID },
-    update: {},
-    create: { id: DEMO_USER_ID, name: 'Guest', email: 'demo@marketandstory.com' },
-  });
+const bodySchema = z.object({ productId: z.number().int().positive() });
+
+async function parseBody(request: Request): Promise<z.infer<typeof bodySchema> | null> {
+  const parsed = bodySchema.safeParse(await request.json().catch(() => null));
+  return parsed.success ? parsed.data : null;
 }
 
 export async function GET(): Promise<Response> {
-  const items = await prisma.wishlistItem.findMany({
-    include: {
-      product: {
-        select: {
-          id: true,
-          title: true,
-          slug: true,
-          price: true,
-          thumbnail: true,
-          rating: true,
-          badge: true,
-          category: true,
-        },
-      },
-    },
-    orderBy: { createdAt: 'desc' },
+  return NextResponse.json(await getWishlist(await getVisitorId()), {
+    headers: [['Cache-Control', 'private, no-store']],
   });
-
-  return NextResponse.json(items);
 }
 
 export async function POST(request: Request): Promise<Response> {
-  const { productId } = await request.json();
-
-  await ensureDemoUser();
-
-  const existing = await prisma.wishlistItem.findFirst({
-    where: { productId },
-  });
-
-  if (existing) {
-    return NextResponse.json({ error: 'Already in wishlist' }, { status: 409 });
+  if (!(await isAllowed(request, 'wishlist', { perClient: 60, total: 3000, windowMs: 60_000 }))) {
+    return tooManyRequests('Too many changes. Please wait a minute.', 60);
   }
 
-  const item = await prisma.wishlistItem.create({
-    data: {
-      userId: DEMO_USER_ID,
-      productId,
-    },
-  });
+  const body = await parseBody(request);
+  if (!body) {
+    return NextResponse.json({ error: 'productId is required' }, { status: 400 });
+  }
 
-  return NextResponse.json(item, { status: 201 });
+  const result = await addToWishlist(await getOrCreateVisitorId(), body.productId);
+
+  if (result === 'exists') {
+    return NextResponse.json({ error: 'Already in wishlist' }, { status: 409 });
+  }
+  if (result === 'not_found') {
+    return NextResponse.json({ error: 'Product not found' }, { status: 404 });
+  }
+  return NextResponse.json({ success: true }, { status: 201 });
 }
 
 export async function DELETE(request: Request): Promise<Response> {
-  const { productId } = await request.json();
+  const body = await parseBody(request);
+  if (!body) {
+    return NextResponse.json({ error: 'productId is required' }, { status: 400 });
+  }
 
-  await prisma.wishlistItem.deleteMany({
-    where: { productId },
-  });
+  const visitorId = await getVisitorId();
+  if (visitorId) {
+    await removeFromWishlist(visitorId, body.productId);
+  }
 
   return NextResponse.json({ success: true });
 }

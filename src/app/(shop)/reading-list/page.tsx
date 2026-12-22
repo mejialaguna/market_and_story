@@ -2,28 +2,13 @@ import Link from 'next/link';
 
 import { BookOpen } from 'lucide-react';
 
-import { prisma } from '@/lib/db';
+import { getReadingList } from '@/lib/dal/saved-items';
+import { getVisitorId } from '@/lib/visitor';
 import { Card } from '@/components/ui/card';
 import { ReadingListItemCard } from '@/components/reading-list-item-card';
 
 export default async function ReadingListPage(): Promise<React.JSX.Element> {
-  const items = await prisma.readingListItem.findMany({
-    include: {
-      article: {
-        select: {
-          id: true,
-          title: true,
-          excerpt: true,
-          category: true,
-          heroImage: true,
-          author: true,
-          readTime: true,
-          publishedAt: true,
-        },
-      },
-    },
-    orderBy: { createdAt: 'desc' },
-  });
+  const items = await getReadingList(await getVisitorId());
 
   return (
     <main className='flex-1'>

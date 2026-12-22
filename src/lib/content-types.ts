@@ -6,12 +6,15 @@ export interface ProductDimensions {
   depth: number;
 }
 
-export type ProductCategory =
-  | 'Home & Living'
-  | 'Fashion'
-  | 'Technology'
-  | 'Wellness'
-  | 'Accessories';
+export const PRODUCT_CATEGORIES = [
+  'Home & Living',
+  'Fashion',
+  'Technology',
+  'Wellness',
+  'Accessories',
+] as const;
+
+export type ProductCategory = (typeof PRODUCT_CATEGORIES)[number];
 
 export interface ProductMeta {
   createdAt: string;
@@ -57,6 +60,9 @@ export interface Product {
   thumbnail: string[] | string;
   badge?: string | null;
   features?: string[];
+  metaTitle?: string | null;
+  metaDescription?: string | null;
+  keywords?: string[];
 }
 
 export type TReviewSchema = z.infer<typeof reviewSchema>;
@@ -64,10 +70,13 @@ export type TReviewSchema = z.infer<typeof reviewSchema>;
 export const reviewSchema = z.object({
   rating: z
     .number()
-    .min(1, 'Please select a rating'),
+    .int()
+    .min(1, 'Please select a rating')
+    .max(5),
   comment: z
     .string()
     .min(50, 'Review must be at least 50 characters')
+    .max(2000, 'Review must be at most 2000 characters')
 });
 
 export interface ArticleSection {
@@ -94,6 +103,9 @@ export interface Article {
   featured: boolean;
   contentSections: ArticleSection[];
   relatedProductSlugs: string[];
+  metaTitle?: string | null;
+  metaDescription?: string | null;
+  keywords?: string[];
 }
 
 export interface LiveContentItem {

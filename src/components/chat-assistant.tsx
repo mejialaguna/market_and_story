@@ -4,13 +4,23 @@
 
 import { useState, useRef, useEffect, type FC, type JSX } from 'react';
 
+import dynamic from 'next/dynamic';
+
 import { useChat } from '@ai-sdk/react';
 import { DefaultChatTransport } from 'ai';
 import { MessageCircle, X, Send, Bot, User, Star, Clock } from 'lucide-react';
 
 import { useCart } from '@/components/providers/cart-provider';
+import { useVisitor } from '@/components/providers/visitor-provider';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import type { ChatMarkdown as ChatMarkdownType } from '@/components/chat-markdown';
+import { MAX_HISTORY, MAX_USER_MESSAGE_CHARS } from '@/lib/chat-request';
+
+// Loaded when the chat opens, so other pages do not download the markdown library.
+const loadMarkdown = (): Promise<typeof ChatMarkdownType> =>
+  import('@/components/chat-markdown').then((module) => module.ChatMarkdown);
+const ChatMarkdown = dynamic(loadMarkdown);
 
 interface ChatProduct {
   title: string;
@@ -28,7 +38,8 @@ function getMessageText(parts: Array<{ type: string; text?: string }>): string {
   return parts
     .filter((part) => part.type === 'text')
     .map((part) => part.text ?? '')
-    .join('');
+    .filter(Boolean)
+    .join('\n\n');
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -372,6 +383,7 @@ export const ChatAssistant: FC = (): JSX.Element => {
   const processedToolCalls = useRef<Set<string>>(new Set());
 
   const { addToCart, clearCart, items: cartItems } = useCart();
+  const { refresh: refreshVisitor } = useVisitor();
   const cartItemsRef = useRef(cartItems);
 
   useEffect(() => {
@@ -380,10 +392,12 @@ export const ChatAssistant: FC = (): JSX.Element => {
 
   // eslint-disable-next-line react-hooks/refs -- body callback reads ref at call time, not render time
   const [transport] = useState(() => new DefaultChatTransport({
-    body: () => ({
+    // Old messages are not sent: the server reads only the newest ones.
+    prepareSendMessagesRequest: ({ messages: history }) => ({ body: {
+      messages: history.slice(-MAX_HISTORY),
       currentUrl: window.location.pathname,
       cartItems: cartItemsRef.current.map((i) => ({ title: i.title, quantity: i.quantity, price: i.price, slug: i.slug })),
-    }),
+    } }),
   }));
 
   const { messages, sendMessage, status, error } = useChat({
@@ -422,13 +436,20 @@ export const ChatAssistant: FC = (): JSX.Element => {
           });
         }
 
+        const isAddToWishlist =
+          p.type === 'tool-addToWishlist' || (p.type === 'dynamic-tool' && p.toolName === 'addToWishlist');
+        if (isAddToWishlist && p.output?.product) {
+          processedToolCalls.current.add(p.toolCallId);
+          void refreshVisitor();
+        }
+
         if (isClearCart && p.output?.action === 'clear_cart') {
           processedToolCalls.current.add(p.toolCallId);
           clearCart();
         }
       }
     }
-  }, [messages, addToCart, clearCart]);
+  }, [messages, addToCart, clearCart, refreshVisitor]);
 
   // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
   const handleSubmit = async (e: React.FormEvent) => {
@@ -444,7 +465,10 @@ export const ChatAssistant: FC = (): JSX.Element => {
     <>
       {/* Chat Toggle Button */}
       <button
-        onClick={() => setIsOpen(!isOpen)}
+        onClick={() => {
+          void loadMarkdown();
+          setIsOpen(!isOpen);
+        }}
         className='fixed bottom-6 right-6 z-50 h-14 w-14 rounded-full bg-accent text-accent-foreground shadow-lg hover:shadow-xl transition-all duration-300 flex items-center justify-center hover:scale-105'
         aria-label={isOpen ? 'Close chat' : 'Open chat assistant'}
       >
@@ -513,11 +537,7 @@ export const ChatAssistant: FC = (): JSX.Element => {
                       message.role === 'user' ? '' : ''
                     }`}
                   >
-                    {comparison.length > 0 && <ComparisonCards products={comparison} />}
-                    {showProducts && <ProductCards products={products} />}
-                    {articles.length > 0 && <ArticleCards articles={articles} />}
-                    {cartProducts.length > 0 && <CartCards items={cartProducts} />}
-                    {text && !hasCards && (
+                    {text && (
                       <div
                         className={`rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
                           message.role === 'user'
@@ -526,21 +546,16 @@ export const ChatAssistant: FC = (): JSX.Element => {
                         }`}
                       >
                         {message.role === 'assistant' ? (
-                          <div
-                            className='prose prose-sm max-w-none [&_a]:text-accent [&_a]:underline [&_a]:decoration-accent/30 [&_a:hover]:decoration-accent'
-                            dangerouslySetInnerHTML={{
-                              // eslint-disable-next-line @typescript-eslint/naming-convention -- React API requires __html
-                              __html: text
-                                .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
-                                .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-                                .replace(/\n/g, '<br/>')
-                            }}
-                          />
+                          <ChatMarkdown text={text} />
                         ) : (
                           text
                         )}
                       </div>
                     )}
+                    {comparison.length > 0 && <ComparisonCards products={comparison} />}
+                    {showProducts && <ProductCards products={products} />}
+                    {articles.length > 0 && <ArticleCards articles={articles} />}
+                    {cartProducts.length > 0 && <CartCards items={cartProducts} />}
                   </div>
                   {message.role === 'user' && (
                     <div className='h-7 w-7 rounded-full bg-foreground/10 flex items-center justify-center shrink-0 mt-0.5'>
@@ -564,7 +579,11 @@ export const ChatAssistant: FC = (): JSX.Element => {
 
             {error && (
               <div className='text-center py-2'>
-                <p className='text-xs text-red-500'>Something went wrong. Please try again.</p>
+                <p role='alert' className='text-xs text-red-600'>
+                  {error.message.includes('rate_limited')
+                    ? 'You are sending messages too fast. Please wait a minute.'
+                    : 'Something went wrong. Please try again.'}
+                </p>
               </div>
             )}
 
@@ -577,6 +596,8 @@ export const ChatAssistant: FC = (): JSX.Element => {
               <input
                 value={inputValue}
                 onChange={(e) => setInputValue(e.target.value)}
+                maxLength={MAX_USER_MESSAGE_CHARS}
+                aria-label='Message'
                 placeholder='Ask about products...'
                 className='flex-1 rounded-full border border-border bg-background px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent/20'
                 disabled={isLoading}

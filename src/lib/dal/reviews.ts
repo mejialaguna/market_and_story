@@ -25,6 +25,7 @@ export async function createReview(data: {
   productId: number;
   productSlug: string;
   userName: string;
+  userId?: string;
   rating: number;
   comment: string;
 }): Promise<ProducReviews> {
@@ -33,6 +34,7 @@ export async function createReview(data: {
       productId: data.productId,
       productSlug: data.productSlug,
       userName: data.userName,
+      userId: data.userId,
       rating: data.rating,
       date: new Date().toISOString().split('T')[0],
       comment: data.comment,

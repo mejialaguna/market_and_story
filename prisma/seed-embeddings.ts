@@ -1,10 +1,9 @@
 /* eslint-disable no-console */
 /* eslint-disable @typescript-eslint/explicit-function-return-type */
-import { PrismaClient } from '@prisma/client';
+import './env';
 
+import { prisma } from '../src/lib/db';
 import { generateEmbedding, buildProductEmbeddingText, buildArticleEmbeddingText } from '../src/lib/ai/embeddings';
-
-const prisma = new PrismaClient();
 
 async function main() {
   console.log('Generating embeddings...');

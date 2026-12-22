@@ -1,4 +1,6 @@
 /* eslint-disable no-console */
+import './env';
+
 import { prisma } from '../src/lib/db';
 import { generateProductSEO, generateArticleSEO, generateArticleSummary } from '../src/lib/ai/seo';
 

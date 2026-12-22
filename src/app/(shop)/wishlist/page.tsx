@@ -2,28 +2,13 @@ import Link from 'next/link';
 
 import { Heart } from 'lucide-react';
 
-import { prisma } from '@/lib/db';
+import { getWishlist } from '@/lib/dal/saved-items';
+import { getVisitorId } from '@/lib/visitor';
 import { Card } from '@/components/ui/card';
 import { WishlistItemCard } from '@/components/wishlist-item-card';
 
 export default async function WishlistPage(): Promise<React.JSX.Element> {
-  const items = await prisma.wishlistItem.findMany({
-    include: {
-      product: {
-        select: {
-          id: true,
-          title: true,
-          slug: true,
-          price: true,
-          thumbnail: true,
-          rating: true,
-          badge: true,
-          category: true,
-        },
-      },
-    },
-    orderBy: { createdAt: 'desc' },
-  });
+  const items = await getWishlist(await getVisitorId());
 
   return (
     <main className='flex-1'>

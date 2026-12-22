@@ -1,6 +1,9 @@
 import 'server-only';
 
+import { cache } from 'react';
+
 import { prisma } from '@/lib/db';
+import { PRODUCT_CATEGORIES } from '@/lib/content-types';
 import type { Product, ProductCategory, ProductDimensions, ProductMeta, ProducReviews } from '@/lib/content-types';
 
 type DbProduct = Awaited<ReturnType<typeof prisma.product.findFirst>> & {
@@ -58,6 +61,9 @@ function toProduct(dbProduct: NonNullable<DbProduct>): Product {
     thumbnail: dbProduct.thumbnail,
     badge: dbProduct.badge,
     features: dbProduct.features,
+    metaTitle: dbProduct.metaTitle,
+    metaDescription: dbProduct.metaDescription,
+    keywords: dbProduct.keywords,
   };
 }
 
@@ -69,13 +75,14 @@ export async function getAllProducts(): Promise<Product[]> {
   return products.map(toProduct);
 }
 
-export async function getProductBySlug(slug: string): Promise<Product | undefined> {
+/** Cached per request: the page and its metadata both ask for it. */
+export const getProductBySlug = cache(async (slug: string): Promise<Product | undefined> => {
   const product = await prisma.product.findUnique({
     where: { slug },
-    include: { reviews: true },
+    include: { reviews: { orderBy: { createdAt: 'desc' } } },
   });
   return product ? toProduct(product) : undefined;
-}
+});
 
 export async function getProductById(id: number): Promise<Product | undefined> {
   const product = await prisma.product.findUnique({
@@ -125,12 +132,9 @@ export async function getRecommendations(
 
         if (vectorProducts.length > 0) {
           const slugs = vectorProducts.map((p) => p.slug);
-          const products = await prisma.product.findMany({
-            where: { slug: { in: slugs } },
-            include: { reviews: true },
-          });
+          const products = await getProductsBySlugs(slugs);
           if (products.length > 0) {
-            return { ok: true, products: products.map(toProduct) };
+            return { ok: true, products };
           }
         }
       } catch {
@@ -180,17 +184,9 @@ export async function getFeaturedProducts(count: number): Promise<Product[]> {
 }
 
 export async function getSingleProductsByCategory(count: number): Promise<Product[]> {
-  const categories: ProductCategory[] = [
-    'Home & Living',
-    'Fashion',
-    'Technology',
-    'Wellness',
-    'Accessories',
-  ];
-
   const results: Product[] = [];
 
-  for (const category of categories) {
+  for (const category of PRODUCT_CATEGORIES) {
     if (results.length >= count) {break;}
     const product = await prisma.product.findFirst({
       where: { category },
@@ -210,5 +206,8 @@ export async function getProductsBySlugs(slugs: string[]): Promise<Product[]> {
     where: { slug: { in: slugs } },
     include: { reviews: true },
   });
-  return products.map(toProduct);
+  // The database returns any order; keep the order that was asked for (best match first).
+  return products
+    .sort((a, b) => slugs.indexOf(a.slug) - slugs.indexOf(b.slug))
+    .map(toProduct);
 }

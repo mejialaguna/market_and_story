@@ -2,6 +2,8 @@
 
 import { createContext, useContext, useState, useEffect, useCallback, type FC, type ReactNode } from 'react';
 
+import { MAX_QUANTITY } from '@/lib/cart-limits';
+
 export interface CartItem {
   productId: number;
   title: string;
@@ -13,9 +15,12 @@ export interface CartItem {
 
 interface CartContextValue {
   items: CartItem[];
+  /** False until the saved bag has been read, so pages do not call it empty too early. */
+  isLoaded: boolean;
   addToCart: (product: Omit<CartItem, 'quantity'>) => void;
   removeFromCart: (productId: number) => void;
   updateQuantity: (productId: number, quantity: number) => void;
+  setPrices: (prices: Array<{ productId: number; price: number }>) => void;
   clearCart: () => void;
   getCartCount: () => number;
   getCartTotal: () => number;
@@ -29,7 +34,8 @@ function loadCart(): CartItem[] {
   if (typeof window === 'undefined') {return [];}
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
-    return stored ? JSON.parse(stored) : [];
+    const items: CartItem[] = stored ? JSON.parse(stored) : [];
+    return items.map((item) => ({ ...item, quantity: Math.min(item.quantity, MAX_QUANTITY) }));
   } catch {
     return [];
   }
@@ -66,7 +72,7 @@ export const CartProvider: FC<{ children: ReactNode }> = ({ children }) => {
       if (existing) {
         return prev.map((item) =>
           item.productId === product.productId
-            ? { ...item, quantity: item.quantity + 1 }
+            ? { ...item, quantity: Math.min(item.quantity + 1, MAX_QUANTITY) }
             : item
         );
       }
@@ -82,8 +88,17 @@ export const CartProvider: FC<{ children: ReactNode }> = ({ children }) => {
     if (quantity < 1) {return;}
     setItems((prev) =>
       prev.map((item) =>
-        item.productId === productId ? { ...item, quantity } : item
+        item.productId === productId ? { ...item, quantity: Math.min(quantity, MAX_QUANTITY) } : item
       )
+    );
+  }, []);
+
+  const setPrices = useCallback((prices: Array<{ productId: number; price: number }>) => {
+    setItems((prev) =>
+      prev.map((item) => ({
+        ...item,
+        price: prices.find((p) => p.productId === item.productId)?.price ?? item.price,
+      }))
     );
   }, []);
 
@@ -101,7 +116,17 @@ export const CartProvider: FC<{ children: ReactNode }> = ({ children }) => {
 
   return (
     <CartContext.Provider
-      value={{ items, addToCart, removeFromCart, updateQuantity, clearCart, getCartCount, getCartTotal }}
+      value={{
+        items,
+        isLoaded: mounted,
+        addToCart,
+        removeFromCart,
+        updateQuantity,
+        setPrices,
+        clearCart,
+        getCartCount,
+        getCartTotal,
+      }}
     >
       {children}
     </CartContext.Provider>

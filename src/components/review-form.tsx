@@ -7,6 +7,8 @@ import {
   type JSX,
 } from 'react';
 
+import { useRouter } from 'next/navigation';
+
 import { Star } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -29,6 +31,7 @@ export const ReviewForm: FC<ReviewFormProps> = ({
   productId,
   productSlug,
 }): JSX.Element => {
+  const router = useRouter();
   const [rating, setRating] = useState(0);
   const [hoveredRating, setHoveredRating] = useState(0);
   const [comment, setComment] = useState('');
@@ -69,7 +72,6 @@ export const ReviewForm: FC<ReviewFormProps> = ({
         body: JSON.stringify({
           productId,
           productSlug,
-          userName: 'Guest',
           rating: reviewRating,
           comment: reviewComment,
         }),
@@ -83,12 +85,13 @@ export const ReviewForm: FC<ReviewFormProps> = ({
       setRating(0);
       setComment('');
       reset();
+      router.refresh();
     } catch {
       setSubmitError('Failed to submit review. Please try again.');
     } finally {
       setIsSubmitting(false);
     }
-  }, [getValues, productId, productSlug, reset, trigger]);
+  }, [getValues, productId, productSlug, reset, router, trigger]);
 
   if (submitSuccess) {
     return (

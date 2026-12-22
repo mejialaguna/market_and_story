@@ -1,5 +1,7 @@
 import 'server-only';
 
+import { cache } from 'react';
+
 import { prisma } from '@/lib/db';
 import type { Article, ArticleSection , Product } from '@/lib/content-types';
 
@@ -24,6 +26,9 @@ function toArticle(dbArticle: DbArticle): Article {
     featured: dbArticle.featured,
     contentSections: dbArticle.contentSections as unknown as ArticleSection[],
     relatedProductSlugs: dbArticle.relatedProductSlugs,
+    metaTitle: dbArticle.metaTitle,
+    metaDescription: dbArticle.metaDescription,
+    keywords: dbArticle.keywords,
   };
 }
 
@@ -34,12 +39,13 @@ export async function getAllArticles(): Promise<Article[]> {
   return articles.map(toArticle);
 }
 
-export async function getArticleById(id: string): Promise<Article | undefined> {
+/** Cached per request: the page and its metadata both ask for it. */
+export const getArticleById = cache(async (id: string): Promise<Article | undefined> => {
   const article = await prisma.article.findUnique({
     where: { id },
   });
   return article ? toArticle(article) : undefined;
-}
+});
 
 export async function getRelatedProducts(articleId: string): Promise<Product[]> {
   const article = await prisma.article.findUnique({

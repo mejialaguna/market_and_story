@@ -67,18 +67,10 @@ export const SiteFooter:FC = (): JSX.Element => {
               </li>
               <li>
                 <Link
-                  href='/live'
+                  href='/product-reels'
                   className='text-sm text-muted-foreground hover:text-foreground transition-colors'
                 >
-                  Live Content
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href='/locations'
-                  className='text-sm text-muted-foreground hover:text-foreground transition-colors'
-                >
-                  Store Locations
+                  Product Reels
                 </Link>
               </li>
             </ul>
@@ -119,20 +111,6 @@ export const SiteFooter:FC = (): JSX.Element => {
           <p className='text-sm text-muted-foreground'>
             © 2025 market&story. All rights reserved.
           </p>
-          <div className='flex gap-6'>
-            <Link
-              href='/privacy'
-              className='text-sm text-muted-foreground hover:text-foreground transition-colors'
-            >
-              Privacy
-            </Link>
-            <Link
-              href='/'
-              className='text-sm text-muted-foreground hover:text-foreground transition-colors'
-            >
-              Terms
-            </Link>
-          </div>
         </div>
       </div>
     </footer>

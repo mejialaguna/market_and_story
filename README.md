@@ -10,6 +10,7 @@ A curated retail and editorial platform — where shopping meets storytelling. M
 - **Product Detail Pages** — Full product information with images, specs, customer reviews, and AI-powered "You Might Also Like" recommendations
 - **Cart** — Client-side cart with localStorage persistence, quantity adjustment, and order summary
 - **Wishlist** — Save products to a server-backed wishlist for later
+- **Demo Checkout** — Checks prices and stock on the server and saves an order. Payments are simulated: no money moves and no card details are asked for
 - **Product Reels** — TikTok/Instagram-style vertical video feed showcasing products with swipe/scroll/keyboard navigation
 
 ### Editorial
@@ -35,7 +36,8 @@ Market & Story uses **Retrieval-Augmented Generation (RAG)** with OpenAI embeddi
 
 ### Other
 
-- **Account Dashboard** — Overview of wishlist, reading list, and review counts
+- **Accounts** — Sign up, sign in, and see past orders
+- **Request Limits** — Counted in PostgreSQL, so they hold across several servers
 - **Review System** — Submit and view customer reviews on product pages
 - **About Page** — Static brand story page
 
@@ -47,9 +49,9 @@ Market & Story uses **Retrieval-Augmented Generation (RAG)** with OpenAI embeddi
 | Language | TypeScript 5 (strict mode) |
 | UI | React 18, Tailwind CSS v4, Shadcn/ui (new-york style), Radix UI |
 | Database | PostgreSQL + pgvector extension |
-| ORM | Prisma 6 |
+| ORM | Prisma 7 (settings in `prisma.config.ts`) |
 | AI | OpenAI (`text-embedding-3-small`, `gpt-4o-mini`), Vercel AI SDK |
-| Auth | NextAuth v5 (scaffolded, using demo user) |
+| Auth | NextAuth v5 with email and password. Visitors who are not signed in get a private guest cookie; their saved items move into the account when they sign in |
 | Icons | Lucide React |
 | Forms | React Hook Form + Zod validation |
 | Images | Cloudinary, Unsplash |
@@ -58,7 +60,7 @@ Market & Story uses **Retrieval-Augmented Generation (RAG)** with OpenAI embeddi
 
 ### Prerequisites
 
-- **Node.js** 20+
+- **Node.js** 22.12+
 - **PostgreSQL** with the [`pgvector`](https://github.com/pgvector/pgvector) extension installed
 - **OpenAI API key** for embeddings, chat, and AI features
 
@@ -143,6 +145,7 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 | `npm run build` | Production build |
 | `npm start` | Start production server |
 | `npm run lint` | Run ESLint |
+| `npm test` | Run unit tests. Set `TEST_DATABASE_URL` to a seeded throwaway database to run the database tests too |
 | `npm run lint:fix` | Auto-fix ESLint issues |
 | `npm run db:migrate` | Run Prisma migrations |
 | `npm run db:seed` | Seed the database |
@@ -163,7 +166,6 @@ src/
 │   │   ├── wishlist/        # Saved products
 │   │   ├── reading-list/    # Saved articles
 │   │   ├── search/          # Semantic search
-│   │   ├── account/         # User dashboard
 │   │   └── product-reels/   # Video feed
 │   ├── api/
 │   │   ├── chat/            # AI chat assistant (streaming, tool use)

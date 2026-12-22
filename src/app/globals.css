@@ -1,6 +1,9 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
+/* Notes for AI tools are not page code: do not look for class names there. */
+@source not "../../.claude";
+
 @custom-variant dark (&:is(.dark *));
 
 /* New color scheme inspired by design brief - sophisticated neutrals with warm accent */
